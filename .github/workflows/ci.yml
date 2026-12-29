@@ -72,7 +72,7 @@ jobs:
         working-directory: posts/01-sentinel-soc-lab/infra
     steps:
       - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
       - run: terraform fmt -check -diff
       - run: terraform init -backend=false
       - run: terraform validate
