@@ -1,0 +1,16 @@
+{
+  "SOC-001": "Someone set a program to start by itself on a timer or at login. Attackers do this so they come back after a restart.",
+  "SOC-002": "A program was added to the list that runs every time someone logs in.",
+  "SOC-003": "A new user account was created on the computer.",
+  "SOC-004": "Something tried to copy the part of memory where Windows keeps passwords.",
+  "SOC-005": "PowerShell ran a command written in scrambled form, so a person reading the log cannot see what it does.",
+  "SOC-006": "A built-in Windows tool was used to run a hidden script.",
+  "SOC-007": "Someone ran many 'who am I, where am I' commands in a few minutes, as an intruder does after getting in.",
+  "SOC-008": "Someone wiped the computer's activity logs, the way a burglar wipes fingerprints.",
+  "SOC-009": "Someone tried to switch off the antivirus or tell it to ignore a folder.",
+  "SOC-010": "A built-in Windows tool was used to download a file from the internet.",
+  "SOC-011": "The computer's backups were deleted. Ransomware does this just before it locks the files.",
+  "SOC-012": "Many wrong passwords were typed from one place in a short time.",
+  "SOC-013": "After many wrong passwords, someone got the password right and logged in.",
+  "SOC-014": "Someone tried to delete the security alarms themselves in the cloud account."
+}

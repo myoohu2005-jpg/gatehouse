@@ -1,0 +1,8 @@
+{
+  "number": 3,
+  "title": "The Wall",
+  "subtitle": "Azure and Entra ID posture lab",
+  "summary": "Builds a deliberately weak cloud setup, finds every weakness with scanners, fixes it, and shows the before and after.",
+  "status": "planned",
+  "languages": []
+}

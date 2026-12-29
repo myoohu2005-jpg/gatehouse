@@ -1,0 +1,8 @@
+{
+  "number": 2,
+  "title": "The Inspection",
+  "subtitle": "Essential Eight maturity assessor",
+  "summary": "Checks a Windows computer against the Australian government's Essential Eight security baseline and scores it from Level 0 to Level 3.",
+  "status": "planned",
+  "languages": []
+}

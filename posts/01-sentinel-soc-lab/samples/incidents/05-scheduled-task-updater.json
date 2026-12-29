@@ -1,0 +1,41 @@
+{
+  "_note": "SYNTHETIC sample for the offline demo. Not real lab output.",
+  "id": "sample-005",
+  "number": 5,
+  "title": "[SOC-001] Scheduled task created from the command line",
+  "severity": "Medium",
+  "status": "New",
+  "created_utc": "2026-12-21T02:30:00Z",
+  "description": "schtasks.exe was used to create a task.",
+  "tactics": [
+    "Persistence",
+    "Execution",
+    "PrivilegeEscalation"
+  ],
+  "techniques": [
+    "T1053"
+  ],
+  "alerts": [
+    {
+      "name": "[SOC-001] Scheduled task created from the command line",
+      "time": "2026-12-21T02:29:50Z",
+      "description": "",
+      "custom_details": {
+        "CommandLine": "schtasks.exe /create /tn \"GoogleUpdateTaskMachineUA\" /tr \"C:\\Program Files (x86)\\Google\\Update\\GoogleUpdate.exe /ua /installsource scheduler\" /sc hourly /f",
+        "ParentImage": "C:\\Users\\labadmin\\Downloads\\ChromeSetup.exe"
+      }
+    }
+  ],
+  "entities": [
+    {
+      "kind": "Host",
+      "name": "soclab-win01",
+      "hostName": "soclab-win01"
+    },
+    {
+      "kind": "Account",
+      "name": "labadmin",
+      "accountName": "labadmin"
+    }
+  ]
+}

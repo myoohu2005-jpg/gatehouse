@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="gatehouse-token" content="__GATEHOUSE_TOKEN__">
+<title>Gatehouse</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="gatehouse.css">
+</head>
+<body class="words-plain">
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="masthead">
+  <div class="masthead-top">
+    <span>Vol. I</span>
+    <span id="dateline">A working security portfolio</span>
+    <span id="source-flag"></span>
+  </div>
+  <h1 class="nameplate"><a href="#/">Gatehouse</a></h1>
+  <p class="motto">Four posts. One watch. Everything written down.</p>
+  <nav class="masthead-nav" aria-label="Main">
+    <a href="#/" data-nav="home">Index</a>
+    <a href="#/post/1" data-nav="post">Post I</a>
+    <a href="#/desk" data-nav="desk">The Desk</a>
+    <a href="#/ledger" data-nav="ledger">The Ledger</a>
+    <span class="nav-spacer"></span>
+    <span class="words-switch" role="group" aria-label="Wording">
+      <button type="button" data-words="plain" aria-pressed="true">Plain words</button>
+      <button type="button" data-words="analyst" aria-pressed="false">Analyst words</button>
+    </span>
+  </nav>
+</header>
+
+<main id="main" tabindex="-1">
+  <p class="loading">Opening the gate&hellip;</p>
+</main>
+
+<footer class="colophon">
+  <p>Gatehouse runs on this computer only. Nothing you do here is sent anywhere.</p>
+  <p>Written in Python, C++, Java, SQL and JavaScript. Set in your system&rsquo;s serif.</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

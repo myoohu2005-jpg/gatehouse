@@ -1,0 +1,30 @@
+# Gatehouse runtime data
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Built binaries (CI builds them; the USB copy carries them)
+native/bin/
+native/ledger-verify/out/
+
+# Website build
+_site/
+
+# Portable Python
+runtime/python/
+
+# Python
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.venv/
+
+# Secrets and local state (also ignored inside each post)
+.env
+*.tfvars
+!*.tfvars.example
+.terraform/
+*.tfstate
+*.tfstate.*
+*.dmp

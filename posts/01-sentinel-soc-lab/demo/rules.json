@@ -1,0 +1,357 @@
+[
+  {
+    "id": "SOC-001",
+    "name": "Scheduled task created from the command line",
+    "description": "schtasks.exe was used to create a task. Attackers use scheduled tasks to keep access after a reboot or to run code as SYSTEM.\n",
+    "severity": "Medium",
+    "status": "experimental",
+    "tactics": [
+      "Persistence",
+      "Execution",
+      "PrivilegeEscalation"
+    ],
+    "techniques": [
+      "T1053.005"
+    ],
+    "data_sources": [
+      "Sysmon EID 1 (process creation)"
+    ],
+    "query": "SysmonEvent\n| where EventID == 1\n| where Image endswith @\"\\schtasks.exe\"\n| where CommandLine matches regex @\"(?i)[/-]create\"\n| where not(ParentImage startswith @\"C:\\Program Files\")\n| project TimeGenerated, Computer, User, Image, CommandLine, ParentImage, ParentCommandLine\n",
+    "false_positives": [
+      "Software installers and updaters that register their own tasks",
+      "Admin scripts that schedule maintenance jobs"
+    ],
+    "test": {
+      "simulation": "simulations/T1053.005.ps1",
+      "expected": "One alert per schtasks /create command"
+    }
+  },
+  {
+    "id": "SOC-002",
+    "name": "Registry Run key value set",
+    "description": "A value was written under a CurrentVersion\\Run or RunOnce key, which makes a program start every time the user logs on.\n",
+    "severity": "Medium",
+    "status": "experimental",
+    "tactics": [
+      "Persistence",
+      "PrivilegeEscalation"
+    ],
+    "techniques": [
+      "T1547.001"
+    ],
+    "data_sources": [
+      "Sysmon EID 13 (registry value set)"
+    ],
+    "query": "SysmonEvent\n| where EventID == 13\n| where TargetObject matches regex @\"(?i)\\\\CurrentVersion\\\\Run(Once)?\\\\\"\n| where not(Image startswith @\"C:\\Program Files\")\n| project TimeGenerated, Computer, User, Image, TargetObject, Details\n",
+    "false_positives": [
+      "Legitimate apps that add themselves to startup (chat clients, cloud sync tools)"
+    ],
+    "test": {
+      "simulation": "simulations/T1547.001.ps1",
+      "expected": "One alert for the SOCLabT1547 value"
+    }
+  },
+  {
+    "id": "SOC-003",
+    "name": "Local user account created",
+    "description": "Windows logged event 4720, a new user account. Attackers create accounts to keep a way back in.\n",
+    "severity": "Medium",
+    "status": "experimental",
+    "tactics": [
+      "Persistence"
+    ],
+    "techniques": [
+      "T1136.001"
+    ],
+    "data_sources": [
+      "Windows Security EID 4720"
+    ],
+    "query": "SecurityEvent\n| where EventID == 4720\n| project TimeGenerated, Computer, CreatedBy = SubjectAccount, NewAccount = TargetAccount\n",
+    "false_positives": [
+      "Planned account creation by IT staff; check against a change ticket"
+    ],
+    "test": {
+      "simulation": "simulations/T1136.001.ps1",
+      "expected": "One alert for soclab_t1136"
+    }
+  },
+  {
+    "id": "SOC-004",
+    "name": "LSASS memory dump or suspicious LSASS access",
+    "description": "Either a known dumping command line (comsvcs.dll MiniDump, procdump on lsass) or a process opening lsass.exe with access rights used by credential dumpers.\n",
+    "severity": "High",
+    "status": "experimental",
+    "tactics": [
+      "CredentialAccess"
+    ],
+    "techniques": [
+      "T1003.001"
+    ],
+    "data_sources": [
+      "Sysmon EID 1 (process creation)",
+      "Sysmon EID 10 (process access)"
+    ],
+    "query": "let byCommand = SysmonEvent\n| where EventID == 1\n| where (CommandLine has \"comsvcs\" and CommandLine has \"minidump\")\n    or (CommandLine has_any (\"procdump\", \"procdump64\") and CommandLine has \"lsass\")\n| project TimeGenerated, Computer, User, Actor = Image, CommandLine, GrantedAccess = \"\";\nlet byAccess = SysmonEvent\n| where EventID == 10\n| where TargetImage endswith @\"\\lsass.exe\"\n| where GrantedAccess in~ (\"0x1010\", \"0x1410\", \"0x1438\", \"0x143a\", \"0x1fffff\")\n| where not(SourceImage has_any (@\"\\MsMpEng.exe\", @\"\\MsSense.exe\", @\"\\svchost.exe\", @\"\\wininit.exe\", @\"\\csrss.exe\", @\"\\WmiPrvSE.exe\", @\"\\taskmgr.exe\"))\n| project TimeGenerated, Computer, User, Actor = SourceImage, CommandLine = \"\", GrantedAccess;\nunion byCommand, byAccess\n",
+    "false_positives": [
+      "Security and backup agents that read LSASS; add them to the exclusion list after checking"
+    ],
+    "test": {
+      "simulation": "simulations/T1003.001.ps1",
+      "expected": "An alert from the command-line branch, and often one from the access branch"
+    }
+  },
+  {
+    "id": "SOC-005",
+    "name": "PowerShell started with an encoded command",
+    "description": "powershell.exe or pwsh.exe ran with -EncodedCommand (or a short form of it) and a Base64 blob. Encoding hides the real command from casual review.\n",
+    "severity": "Medium",
+    "status": "experimental",
+    "tactics": [
+      "Execution",
+      "DefenseEvasion"
+    ],
+    "techniques": [
+      "T1059.001",
+      "T1027"
+    ],
+    "data_sources": [
+      "Sysmon EID 1 (process creation)"
+    ],
+    "query": "SysmonEvent\n| where EventID == 1\n| where Image endswith @\"\\powershell.exe\" or Image endswith @\"\\pwsh.exe\"\n| where CommandLine matches regex @\"(?i)\\s[-/]e[a-z]*\\s+[A-Za-z0-9+/=]{20,}\"\n| extend EncodedBlob = extract(@\"(?i)\\s[-/]e[a-z]*\\s+([A-Za-z0-9+/=]{20,})\", 1, CommandLine)\n| project TimeGenerated, Computer, User, CommandLine, EncodedBlob, ParentImage\n",
+    "false_positives": [
+      "Some management agents (SCCM, Intune scripts) pass encoded commands; tune by ParentImage"
+    ],
+    "test": {
+      "simulation": "simulations/T1059.001.ps1",
+      "expected": "One alert; the triage tool decodes the blob"
+    }
+  },
+  {
+    "id": "SOC-006",
+    "name": "mshta.exe running inline script or remote content",
+    "description": "mshta.exe was started with a javascript:, vbscript: or http(s) argument. This is a common way to run code through a signed Windows binary.\n",
+    "severity": "High",
+    "status": "experimental",
+    "tactics": [
+      "DefenseEvasion",
+      "Execution"
+    ],
+    "techniques": [
+      "T1218.005"
+    ],
+    "data_sources": [
+      "Sysmon EID 1 (process creation)"
+    ],
+    "query": "SysmonEvent\n| where EventID == 1\n| where Image endswith @\"\\mshta.exe\" or OriginalFileName =~ \"MSHTA.EXE\"\n| where CommandLine matches regex @\"(?i)(javascript:|vbscript:|https?://)\"\n| project TimeGenerated, Computer, User, CommandLine, ParentImage\n",
+    "false_positives": [
+      "Rare. Some old line-of-business HTA apps"
+    ],
+    "test": {
+      "simulation": "simulations/T1218.005.ps1",
+      "expected": "One alert"
+    }
+  },
+  {
+    "id": "SOC-007",
+    "name": "Burst of host discovery commands",
+    "description": "Four or more different discovery tools (whoami, systeminfo, ipconfig, net, tasklist and similar) ran from the same parent within 10 minutes. One of these is normal; a burst is typical hands-on-keyboard recon after a compromise.\n",
+    "severity": "Low",
+    "status": "experimental",
+    "tactics": [
+      "Discovery"
+    ],
+    "techniques": [
+      "T1082",
+      "T1033",
+      "T1016",
+      "T1087.001",
+      "T1057"
+    ],
+    "data_sources": [
+      "Sysmon EID 1 (process creation)"
+    ],
+    "query": "let tools = dynamic([\"whoami.exe\", \"systeminfo.exe\", \"ipconfig.exe\", \"net.exe\", \"net1.exe\", \"nltest.exe\", \"hostname.exe\", \"quser.exe\", \"tasklist.exe\", \"netstat.exe\", \"arp.exe\", \"route.exe\"]);\nSysmonEvent\n| where EventID == 1\n| extend ProcName = tolower(extract(@\"([^\\\\]+)$\", 1, Image))\n| where ProcName in (tools)\n| summarize StartTime = min(TimeGenerated), EndTime = max(TimeGenerated),\n    DistinctTools = dcount(ProcName), Tools = make_set(ProcName), Commands = make_set(CommandLine, 20)\n    by Computer, User, ParentImage, bin(TimeGenerated, 10m)\n| where DistinctTools >= 4\n| extend ToolList = strcat_array(Tools, \", \")\n",
+    "false_positives": [
+      "IT staff troubleshooting a machine; inventory scripts"
+    ],
+    "test": {
+      "simulation": "simulations/T1082.ps1",
+      "expected": "One alert with 6 or more distinct tools"
+    }
+  },
+  {
+    "id": "SOC-008",
+    "name": "Windows event log cleared",
+    "description": "The Security log was cleared (event 1102) or a command cleared a log (wevtutil cl, Clear-EventLog). Attackers clear logs to hide what they did.\n",
+    "severity": "High",
+    "status": "experimental",
+    "tactics": [
+      "DefenseEvasion"
+    ],
+    "techniques": [
+      "T1070.001"
+    ],
+    "data_sources": [
+      "Windows Security EID 1102",
+      "Sysmon EID 1 (process creation)"
+    ],
+    "query": "let byEvent = SecurityEvent\n| where EventID == 1102\n| project TimeGenerated, Computer, User = Account, CommandLine = \"\", Method = \"Security log cleared (1102)\";\nlet byCommand = SysmonEvent\n| where EventID == 1\n| where (Image endswith @\"\\wevtutil.exe\" and CommandLine matches regex @\"(?i)\\s(cl|clear-log)\\s\")\n    or CommandLine has_any (\"Clear-EventLog\", \"Remove-EventLog\", \"Limit-EventLog\")\n| project TimeGenerated, Computer, User, CommandLine, Method = \"Clear command\";\nunion byEvent, byCommand\n",
+    "false_positives": [
+      "Very rare outside of rebuilds; always worth a look"
+    ],
+    "test": {
+      "simulation": "simulations/T1070.001.ps1",
+      "expected": "One alert from the command branch; two if SOCLAB_CLEAR_SECURITY=1"
+    }
+  },
+  {
+    "id": "SOC-009",
+    "name": "Microsoft Defender protection turned off or excluded",
+    "description": "A command turned off a Defender protection, added an exclusion, or stopped the Defender service, or the registry was changed to do the same.\n",
+    "severity": "High",
+    "status": "experimental",
+    "tactics": [
+      "DefenseEvasion"
+    ],
+    "techniques": [
+      "T1562.001"
+    ],
+    "data_sources": [
+      "Sysmon EID 1 (process creation)",
+      "Sysmon EID 13 (registry value set)"
+    ],
+    "query": "let settings = dynamic([\"DisableRealtimeMonitoring\", \"DisableBehaviorMonitoring\", \"DisableIOAVProtection\", \"DisableScriptScanning\", \"ExclusionPath\", \"ExclusionProcess\", \"ExclusionExtension\"]);\nlet byCommand = SysmonEvent\n| where EventID == 1\n| where (CommandLine has_any (\"Set-MpPreference\", \"Add-MpPreference\") and CommandLine has_any (settings))\n    or (Image endswith @\"\\sc.exe\" and CommandLine contains \"WinDefend\" and CommandLine has_any (\"stop\", \"config\", \"delete\"))\n| project TimeGenerated, Computer, User, Detail = CommandLine;\nlet byRegistry = SysmonEvent\n| where EventID == 13\n| where TargetObject contains @\"\\Windows Defender\\\"\n| where TargetObject has_any (\"DisableAntiSpyware\", \"DisableRealtimeMonitoring\", \"DisableBehaviorMonitoring\")\n| where Details contains \"0x00000001\"\n| project TimeGenerated, Computer, User, Detail = strcat(TargetObject, \" = \", Details);\nunion byCommand, byRegistry\n| where not(Detail contains \"DisableRealtimeMonitoring $false\")\n",
+    "false_positives": [
+      "IT adding approved exclusions for a business app; check against change records"
+    ],
+    "test": {
+      "simulation": "simulations/T1562.001.ps1",
+      "expected": "Two alerts (disable and exclusion)"
+    }
+  },
+  {
+    "id": "SOC-010",
+    "name": "File downloaded with a built-in Windows tool",
+    "description": "certutil, bitsadmin or PowerShell download methods fetched content from a URL. Attackers use these signed tools to pull in their own tools.\n",
+    "severity": "Medium",
+    "status": "experimental",
+    "tactics": [
+      "CommandAndControl"
+    ],
+    "techniques": [
+      "T1105"
+    ],
+    "data_sources": [
+      "Sysmon EID 1 (process creation)"
+    ],
+    "query": "SysmonEvent\n| where EventID == 1\n| where (Image endswith @\"\\certutil.exe\" and CommandLine has_any (\"urlcache\", \"verifyctl\"))\n    or (Image endswith @\"\\bitsadmin.exe\" and CommandLine has \"transfer\")\n    or ((Image endswith @\"\\powershell.exe\" or Image endswith @\"\\pwsh.exe\")\n        and CommandLine has_any (\"DownloadFile\", \"DownloadString\", \"Invoke-WebRequest\", \"Start-BitsTransfer\")\n        and CommandLine has \"http\")\n| extend Url = extract(@\"(https?://[^\\s\"\"']+)\", 1, CommandLine)\n| project TimeGenerated, Computer, User, Image, CommandLine, Url\n",
+    "false_positives": [
+      "Admin scripts that download installers with Invoke-WebRequest"
+    ],
+    "test": {
+      "simulation": "simulations/T1105.ps1",
+      "expected": "One alert with the GitHub URL"
+    }
+  },
+  {
+    "id": "SOC-011",
+    "name": "Shadow copies deleted or boot recovery turned off",
+    "description": "Shadow copy deletion or boot recovery changes. Ransomware does this right before encrypting so the victim cannot roll back. Treat as a possible ransomware incident and start the Australian reporting clocks in the triage tool.\n",
+    "severity": "High",
+    "status": "experimental",
+    "tactics": [
+      "Impact"
+    ],
+    "techniques": [
+      "T1490"
+    ],
+    "data_sources": [
+      "Sysmon EID 1 (process creation)"
+    ],
+    "query": "SysmonEvent\n| where EventID == 1\n| where (Image endswith @\"\\vssadmin.exe\" and CommandLine has \"delete\" and CommandLine has \"shadows\")\n    or (Image endswith @\"\\wmic.exe\" and CommandLine has \"shadowcopy\" and CommandLine has \"delete\")\n    or (Image endswith @\"\\bcdedit.exe\" and CommandLine has_any (\"recoveryenabled\", \"bootstatuspolicy\") and not(CommandLine has \"yes\"))\n    or (Image endswith @\"\\wbadmin.exe\" and CommandLine has \"delete\" and CommandLine has_any (\"catalog\", \"systemstatebackup\", \"backup\"))\n    or (CommandLine has \"Win32_ShadowCopy\" and CommandLine has_any (\"Delete\", \"Remove-CimInstance\", \"Remove-WmiObject\"))\n| project TimeGenerated, Computer, User, Image, CommandLine, ParentImage\n",
+    "false_positives": [
+      "Backup software rotating its own snapshots; check the parent process"
+    ],
+    "test": {
+      "simulation": "simulations/T1490.ps1",
+      "expected": "Two alerts (vssadmin and bcdedit)"
+    }
+  },
+  {
+    "id": "SOC-012",
+    "name": "Many failed logons from one source",
+    "description": "Ten or more failed logons (event 4625) from the same source address within 10 minutes. Looks like password guessing.\n",
+    "severity": "Medium",
+    "status": "experimental",
+    "tactics": [
+      "CredentialAccess"
+    ],
+    "techniques": [
+      "T1110.001"
+    ],
+    "data_sources": [
+      "Windows Security EID 4625"
+    ],
+    "query": "SecurityEvent\n| where EventID == 4625\n| summarize FailedAttempts = count(), Accounts = make_set(TargetAccount, 20),\n    FirstSeen = min(TimeGenerated), LastSeen = max(TimeGenerated)\n    by Computer, SourceIp = IpAddress, LogonType, bin(TimeGenerated, 10m)\n| where FailedAttempts >= 10\n| extend AccountList = strcat_array(Accounts, \", \")\n",
+    "false_positives": [
+      "A service with an expired password retrying in a loop (same account, steady rate)"
+    ],
+    "test": {
+      "simulation": "simulations/T1110.001.ps1",
+      "expected": "One alert with 15 failures from 127.0.0.1 or ::1"
+    }
+  },
+  {
+    "id": "SOC-013",
+    "name": "Successful logon after repeated failures",
+    "description": "An account logged on over the network or RDP after five or more failed attempts from the same source in the last hour. Password guessing that worked is far more serious than guessing that failed (SOC-012).\n",
+    "severity": "High",
+    "status": "experimental",
+    "tactics": [
+      "CredentialAccess",
+      "InitialAccess"
+    ],
+    "techniques": [
+      "T1110.001",
+      "T1078"
+    ],
+    "data_sources": [
+      "Windows Security EID 4625",
+      "Windows Security EID 4624"
+    ],
+    "query": "let failures = SecurityEvent\n| where EventID == 4625\n| summarize Failed = count(), FirstFail = min(TimeGenerated)\n    by SourceIp = IpAddress, Account = tolower(TargetUserName), Computer\n| where Failed >= 5;\nSecurityEvent\n| where EventID == 4624 and LogonType in (3, 10)\n| extend SourceIp = IpAddress, Account = tolower(TargetUserName)\n| join kind=inner failures on SourceIp, Account, Computer\n| where TimeGenerated > FirstFail\n| summarize SuccessTime = min(TimeGenerated), Failed = max(Failed) by Computer, SourceIp, Account\n",
+    "false_positives": [
+      "A user who forgot their password, got it right, and logged on; confirm with the user"
+    ],
+    "test": {
+      "simulation": "simulations/T1110.001-success.ps1",
+      "expected": "One alert for soclab_t1110s after 8 failures"
+    }
+  },
+  {
+    "id": "SOC-014",
+    "name": "Attempt to delete security logging or detections in Azure",
+    "description": "Someone deleted, or tried to delete, a part of the security monitoring itself: an analytics rule, a data connector, the workspace, the log export, a data collection rule, a diagnostic setting, a delete lock or the log archive. Attackers with stolen cloud credentials do this first so the SOC goes blind. Blocked attempts are included, because a delete lock stopping one is still a sign of compromise.\n",
+    "severity": "High",
+    "status": "experimental",
+    "tactics": [
+      "DefenseEvasion",
+      "Impact"
+    ],
+    "techniques": [
+      "T1562.008",
+      "T1485"
+    ],
+    "data_sources": [
+      "Azure Activity log (AzureActivity)"
+    ],
+    "query": "let tamperOps = dynamic([\n    \"MICROSOFT.SECURITYINSIGHTS/ALERTRULES/DELETE\",\n    \"MICROSOFT.SECURITYINSIGHTS/DATACONNECTORS/DELETE\",\n    \"MICROSOFT.SECURITYINSIGHTS/ONBOARDINGSTATES/DELETE\",\n    \"MICROSOFT.OPERATIONALINSIGHTS/WORKSPACES/DELETE\",\n    \"MICROSOFT.OPERATIONALINSIGHTS/WORKSPACES/DATAEXPORTS/DELETE\",\n    \"MICROSOFT.OPERATIONALINSIGHTS/WORKSPACES/SAVEDSEARCHES/DELETE\",\n    \"MICROSOFT.INSIGHTS/DATACOLLECTIONRULES/DELETE\",\n    \"MICROSOFT.INSIGHTS/DATACOLLECTIONRULEASSOCIATIONS/DELETE\",\n    \"MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE\",\n    \"MICROSOFT.AUTHORIZATION/LOCKS/DELETE\",\n    \"MICROSOFT.STORAGE/STORAGEACCOUNTS/DELETE\",\n    \"MICROSOFT.COMPUTE/VIRTUALMACHINES/EXTENSIONS/DELETE\"]);\nAzureActivity\n| where OperationNameValue in~ (tamperOps)\n| where ActivityStatusValue in~ (\"Success\", \"Succeeded\", \"Failure\", \"Failed\")\n| summarize FirstSeen = min(TimeGenerated), Operations = make_set(OperationNameValue, 20),\n    Statuses = make_set(ActivityStatusValue, 5), Resources = make_set(_ResourceId, 20)\n    by Caller, CallerIpAddress, ResourceGroup\n| extend OperationList = strcat_array(Operations, \", \"), StatusList = strcat_array(Statuses, \", \")\n",
+    "false_positives": [
+      "Your own planned teardown (setting protect_data = false, then terraform destroy). It should fire then too."
+    ],
+    "test": {
+      "simulation": "simulations/cloud/T1562.008.ps1",
+      "expected": "One alert per caller per hour, showing Failure when the delete lock blocks it"
+    }
+  }
+]

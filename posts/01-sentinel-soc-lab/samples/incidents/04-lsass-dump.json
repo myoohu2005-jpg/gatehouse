@@ -1,0 +1,45 @@
+{
+  "_note": "SYNTHETIC sample for the offline demo. Not real lab output.",
+  "id": "sample-004",
+  "number": 4,
+  "title": "[SOC-004] LSASS memory dump or suspicious LSASS access",
+  "severity": "High",
+  "status": "New",
+  "created_utc": "2026-12-20T09:12:00Z",
+  "description": "A known dumping command line or a process opening lsass.exe with credential-dumping access rights.",
+  "tactics": [
+    "CredentialAccess"
+  ],
+  "techniques": [
+    "T1003"
+  ],
+  "alerts": [
+    {
+      "name": "[SOC-004] LSASS memory dump or suspicious LSASS access",
+      "time": "2026-12-20T09:11:41Z",
+      "description": "",
+      "custom_details": {
+        "Actor": "C:\\Windows\\System32\\rundll32.exe",
+        "CommandLine": "rundll32.exe C:\\Windows\\System32\\comsvcs.dll, MiniDump 712 C:\\Users\\labadmin\\AppData\\Local\\Temp\\soclab-lsass.dmp full",
+        "GrantedAccess": ""
+      }
+    }
+  ],
+  "entities": [
+    {
+      "kind": "Host",
+      "name": "soclab-win01",
+      "hostName": "soclab-win01"
+    },
+    {
+      "kind": "Account",
+      "name": "labadmin",
+      "accountName": "labadmin"
+    },
+    {
+      "kind": "Process",
+      "name": "rundll32.exe",
+      "commandLine": "rundll32.exe C:\\Windows\\System32\\comsvcs.dll, MiniDump 712 C:\\Users\\labadmin\\AppData\\Local\\Temp\\soclab-lsass.dmp full"
+    }
+  ]
+}

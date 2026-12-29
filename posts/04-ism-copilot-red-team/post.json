@@ -1,0 +1,8 @@
+{
+  "number": 4,
+  "title": "The Archive",
+  "subtitle": "ISM Copilot and LLM red team",
+  "summary": "An AI assistant that answers questions from the Australian Information Security Manual, then attacked to see if it can be tricked.",
+  "status": "planned",
+  "languages": []
+}

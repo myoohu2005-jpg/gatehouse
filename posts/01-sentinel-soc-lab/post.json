@@ -1,0 +1,16 @@
+{
+  "number": 1,
+  "title": "The Watch",
+  "subtitle": "AI-assisted Microsoft Sentinel SOC",
+  "summary": "A test computer in the cloud is attacked on purpose. Fourteen detection rules watch for the attacks, and an AI writes a first note on each alarm that a person must approve.",
+  "status": "manned",
+  "languages": [
+    "Python",
+    "KQL",
+    "PowerShell",
+    "Terraform",
+    "C++",
+    "Java",
+    "SQL"
+  ]
+}

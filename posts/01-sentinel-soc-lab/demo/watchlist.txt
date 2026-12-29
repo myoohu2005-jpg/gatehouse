@@ -1,0 +1,4 @@
+# One indicator per line. sift reports any log line containing one.
+svc_update.exe
+certutil
+198.51.100.23
