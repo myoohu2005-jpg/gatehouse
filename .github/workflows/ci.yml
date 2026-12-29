@@ -58,7 +58,8 @@ jobs:
       - run: pip install ziglang
       - run: sh native/sift/build.sh && sh native/ledger-verify/build.sh
       - name: Smoke test sift
-        run: native/bin/sift-linux-x64 posts/01-sentinel-soc-lab/samples/incidents/*.json | grep -q '"encoded_powershell": {"unique": 1'
+        run: |
+          native/bin/sift-linux-x64 posts/01-sentinel-soc-lab/samples/incidents/*.json | grep -q '"encoded_powershell": {"unique": 1'
       - uses: actions/upload-artifact@v4
         with:
           name: gatehouse-native-bin
